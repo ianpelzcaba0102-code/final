@@ -19,7 +19,7 @@ public static class BD
         }
     }
 
-    public static List<dynamic> ObtenerTalleres(int cantidadYaMostrada)
+    public static List<Taller> ObtenerTalleres(int cantidadYaMostrada)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
@@ -48,11 +48,11 @@ public static class BD
         }
     }
 
-    public static dynamic? ObtenerTaller(int id)
+    public static Taller? ObtenerTaller(int id)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QueryFirstOrDefault<dynamic>(
+            return connection.QueryFirstOrDefault<Taller>(
                 "SELECT t.Id, t.Nombre, t.Descripcion, t.Imagen, t.IdCategoria, t.Activo, " +
                 "c.Nombre AS NombreCategoria " +
                 "FROM dbo.Talleres AS t " +
@@ -63,7 +63,22 @@ public static class BD
         }
     }
 
-    public static List<dynamic> ObtenerEncuentrosFuturos(int idTaller)
+    public static Encuentro? ObtenerEncuentro(int idEncuentro)
+    {
+        using (SqlConnection connection = new SqlConnection(ConnectionString))
+        {
+            return connection.QueryFirstOrDefault<Encuentro>(
+                "SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo " +
+                "FROM dbo.Encuentros " +
+                "WHERE Id = @pIdEncuentro",
+                new { pIdEncuentro = idEncuentro }
+            );
+        }
+    }
+}
+
+
+    public static List<Encuentro> ObtenerEncuentrosFuturos(int idTaller)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
@@ -93,11 +108,11 @@ public static class BD
         }
     }
 
-    public static dynamic? ObtenerDatosEncuentro(int idEncuentro)
+    public static DatosEncuentro? ObtenerDatosEncuentro(int idEncuentro)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QueryFirstOrDefault<dynamic>(
+            return connection.QueryFirstOrDefault<DatosEncuentro>(
                 "SELECT e.Id, e.IdTaller, e.Cupo, e.FechaHora, t.Activo " +
                 "FROM dbo.Encuentros AS e " +
                 "INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id " +
@@ -106,6 +121,20 @@ public static class BD
             );
         }
     }
+
+    public static bool TallerEstaActivo(int idTaller)
+    {
+        using (SqlConnection connection = new SqlConnection(ConnectionString))
+        {
+            return connection.QueryFirstOrDefault<bool>(
+                "SELECT Activo " +
+                "FROM dbo.Talleres " +
+                "WHERE Id = @pIdTaller",
+                new { pIdTaller = idTaller }
+            );
+        }
+    }
+
 
     public static bool ExisteInscripcionActiva(int idUsuario, int idEncuentro)
     {

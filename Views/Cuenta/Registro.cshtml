@@ -4,7 +4,7 @@
 
 <h1>Registro</h1>
 
-<form asp-controller="Cuenta" asp-action="Registro" method="post" id="registroForm">
+<form asp-controller="Cuenta" asp-action="Registro" method="post" id="registroForm" onsubmit="return validarRegistro()">
     <div class="mb-3">
         <label for="Email" class="form-label">Correo electrónico</label>
         <input type="email" id="Email" name="Email" maxlength="254" class="form-control" />

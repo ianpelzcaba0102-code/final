@@ -47,7 +47,7 @@ public class TallerController : Controller
 
     public IActionResult Catalogo()
     {
-        List<dynamic> talleres = BD.ObtenerTalleres(0);
+        List<Taller> talleres = BD.ObtenerTalleres(0);
         ViewBag.HayMas = BD.HayMasTalleres(talleres.Count);
         ViewBag.ErrorCatalogo = TempData["ErrorCatalogo"];
         return View(talleres);
@@ -61,7 +61,7 @@ public class TallerController : Controller
             return BadRequest();
         }
 
-        List<dynamic> talleres = BD.ObtenerTalleres(cantidadMostrada);
+        List<Taller> talleres = BD.ObtenerTalleres(cantidadMostrada);
         var talleresJson = talleres.Select(taller => new
         {
             id = (int)taller.Id,
@@ -76,7 +76,7 @@ public class TallerController : Controller
 
     public IActionResult Detalle(int id)
     {
-        dynamic? taller = BD.ObtenerTaller(id);
+        Taller? taller = BD.ObtenerTaller(id);
         if (taller is null)
         {
             TempData["ErrorCatalogo"] = "El taller solicitado no existe.";
@@ -106,7 +106,7 @@ public class TallerController : Controller
             return RedirectToAction("Login", "Cuenta");
         }
 
-        dynamic? encuentro = BD.ObtenerDatosEncuentro(idEncuentro);
+        Encuentro? encuentro = BD.ObtenerDatosEncuentro(idEncuentro);
         if (encuentro is null)
         {
             TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
@@ -177,7 +177,7 @@ public class TallerController : Controller
             return Json(new { ok = false, mensaje = "Tu sesión expiró. Iniciá sesión nuevamente." });
         }
 
-        dynamic? inscripcion = BD.ObtenerInscripcionParaCancelar(idInscripcion, idUsuario);
+        Taller? inscripcion = BD.ObtenerInscripcionParaCancelar(idInscripcion, idUsuario);
         if (inscripcion is null)
         {
             return Json(new { ok = false, mensaje = "La inscripción no existe o no te pertenece." });
@@ -207,7 +207,7 @@ public class TallerController : Controller
             return RedirectToAction("Login", "Cuenta");
         }
 
-        List<dynamic> inscripciones = BD.ObtenerInscripcionesUsuario(idUsuario);
+        List<Taller> inscripciones = BD.ObtenerInscripcionesUsuario(idUsuario);
         DateTime ahora = DateTime.Now;
 
         ViewBag.Proximas = inscripciones

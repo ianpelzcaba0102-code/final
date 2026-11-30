@@ -1,40 +1,64 @@
-const formulario = document.getElementById("registroForm");
-
-formulario.addEventListener("submit", function (event) {
-    const campos = [
-        { id: "Email", etiqueta: "Correo electrónico", maximo: 254 },
-        { id: "NombreUsuario", etiqueta: "Nombre de usuario", maximo: 50 },
-        { id: "Contrasena", etiqueta: "Contraseña", maximo: 50 },
-        { id: "RepetirContrasena", etiqueta: "Repetir contraseña", maximo: 50 },
-        { id: "Nombre", etiqueta: "Nombre", maximo: 50 },
-        { id: "Apellido", etiqueta: "Apellido", maximo: 50 }
-    ];
-    let errores = [];
-
-    for (const campo of campos) {
-        const valor = document.getElementById(campo.id).value;
-
-        if (valor.trim() === "") {
-            errores.push(campo.etiqueta + " es obligatorio.");
-        }
-
-        if (valor.length > campo.maximo) {
-            errores.push(campo.etiqueta + " no puede superar los " + campo.maximo + " caracteres.");
-        }
-    }
-
+function validarRegistro() {
+    const email = document.getElementById("Email").value;
+    const nombreUsuario = document.getElementById("NombreUsuario").value;
     const contrasena = document.getElementById("Contrasena").value;
     const repetirContrasena = document.getElementById("RepetirContrasena").value;
-    if (contrasena !== repetirContrasena) {
-        errores.push("Las contraseñas no coinciden.");
-    }
-
+    const nombre = document.getElementById("Nombre").value;
+    const apellido = document.getElementById("Apellido").value;
     const contenedorErrores = document.getElementById("erroresValidacion");
-    contenedorErrores.innerHTML = errores.length > 0
-        ? "<ul><li>" + errores.join("</li><li>") + "</li></ul>"
-        : "";
+    let errores = "";
 
-    if (errores.length > 0) {
-        event.preventDefault();
+    if (email === "") {
+        errores += "<p>El correo electrónico es obligatorio.</p>";
     }
-});
+    if (email.length > 254) {
+        errores += "<p>El correo electrónico no puede superar los 254 caracteres.</p>";
+    }
+
+    if (nombreUsuario === "") {
+        errores += "<p>El nombre de usuario es obligatorio.</p>";
+    }
+    if (nombreUsuario.length > 50) {
+        errores += "<p>El nombre de usuario no puede superar los 50 caracteres.</p>";
+    }
+
+    if (contrasena === "") {
+        errores += "<p>La contraseña es obligatoria.</p>";
+    }
+    if (contrasena.length > 50) {
+        errores += "<p>La contraseña no puede superar los 50 caracteres.</p>";
+    }
+
+    if (repetirContrasena === "") {
+        errores += "<p>Repetir la contraseña es obligatorio.</p>";
+    }
+    if (repetirContrasena.length > 50) {
+        errores += "<p>La repetición de la contraseña no puede superar los 50 caracteres.</p>";
+    }
+
+    if (nombre === "") {
+        errores += "<p>El nombre es obligatorio.</p>";
+    }
+    if (nombre.length > 50) {
+        errores += "<p>El nombre no puede superar los 50 caracteres.</p>";
+    }
+
+    if (apellido === "") {
+        errores += "<p>El apellido es obligatorio.</p>";
+    }
+    if (apellido.length > 50) {
+        errores += "<p>El apellido no puede superar los 50 caracteres.</p>";
+    }
+
+    if (contrasena !== repetirContrasena) {
+        errores += "<p>Las contraseñas no coinciden.</p>";
+    }
+
+    contenedorErrores.innerHTML = errores;
+
+    if (errores !== "") {
+        return false;
+    }
+
+    return true;
+}

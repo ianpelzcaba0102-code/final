@@ -36,9 +36,7 @@ else
     <button type="button"
             class="btn btn-primary"
             id="verMas"
-            data-url-ver-mas="@Url.Action("VerMas", "Taller")"
-            data-url-detalle="@Url.Action("Detalle", "Taller")"
-            data-ruta-imagenes="@Url.Content("~/imagenes/")">
+            onclick="verMas(this, '@Url.Action("VerMas", "Taller")', '@Url.Action("Detalle", "Taller")', '@Url.Content("~/imagenes/")')">
         Ver más
     </button>
 }

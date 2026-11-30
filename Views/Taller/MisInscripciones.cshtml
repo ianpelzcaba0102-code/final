@@ -7,7 +7,6 @@
 <h1>Mis inscripciones</h1>
 
 <div id="datosCancelacion"
-     data-url-cancelar="@Url.Action("CancelarInscripcion", "Taller")"
      hidden>
     @Html.AntiForgeryToken()
 </div>
@@ -40,7 +39,7 @@
                     <td>
                         <button type="button"
                                 class="btn btn-cancelar"
-                                data-id-inscripcion="@inscripcion.IdInscripcion">
+                                onclick="cancelarInscripcion(this, @inscripcion.IdInscripcion, '@Url.Action("CancelarInscripcion", "Taller")')">
                             Cancelar
                         </button>
                         <span class="mensaje-cancelacion" aria-live="polite"></span>

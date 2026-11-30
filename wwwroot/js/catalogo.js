@@ -1,58 +1,50 @@
-const botonVerMas = document.getElementById("verMas");
-
-if (botonVerMas) {
+async function verMas(boton, urlVerMas, urlDetalle, rutaImagenes) {
     const contenedorTalleres = document.getElementById("talleres");
     const mensajeError = document.getElementById("errorVerMas");
-    const urlVerMas = botonVerMas.dataset.urlVerMas;
-    const urlDetalle = botonVerMas.dataset.urlDetalle;
-    const rutaImagenes = botonVerMas.dataset.rutaImagenes;
+    const cantidadMostrada = document.getElementsByClassName("taller-card").length;
 
-    botonVerMas.addEventListener("click", async function () {
-        botonVerMas.disabled = true;
-        mensajeError.textContent = "";
+    boton.disabled = true;
+    mensajeError.textContent = "";
 
-        try {
-            const cantidadMostrada = contenedorTalleres.querySelectorAll(".taller-card").length;
-            const respuesta = await fetch(`${urlVerMas}?cantidadMostrada=${cantidadMostrada}`);
-            const resultado = await respuesta.json();
+    const respuesta = await fetch(urlVerMas + "?cantidadMostrada=" + cantidadMostrada);
+    const resultado = await respuesta.json();
 
-            if (!respuesta.ok) {
-                throw new Error(resultado.mensaje || "No se pudieron cargar más talleres.");
-            }
+    if (resultado.ok === false) {
+        mensajeError.textContent = resultado.mensaje;
+        boton.disabled = false;
+        return;
+    }
 
-            for (const taller of resultado.talleres) {
-                const tarjeta = document.createElement("a");
-                const detalleUrl = new URL(urlDetalle, window.location.origin);
-                detalleUrl.searchParams.set("id", taller.id);
-                tarjeta.className = "taller-card";
-                tarjeta.href = detalleUrl.toString();
+    for (let i = 0; i < resultado.talleres.length; i++) {
+        const taller = resultado.talleres[i];
+        const tarjeta = document.createElement("a");
+        tarjeta.className = "taller-card";
+        tarjeta.href = urlDetalle + "?id=" + taller.id;
 
-                const imagen = document.createElement("img");
-                imagen.src = rutaImagenes + taller.imagen;
-                imagen.alt = taller.nombre;
+        const imagen = document.createElement("img");
+        imagen.src = rutaImagenes + taller.imagen;
+        imagen.alt = taller.nombre;
 
-                const contenido = document.createElement("div");
-                contenido.className = "taller-card-content";
+        const contenido = document.createElement("div");
+        contenido.className = "taller-card-content";
 
-                const nombre = document.createElement("h2");
-                nombre.textContent = taller.nombre;
+        const nombre = document.createElement("h2");
+        nombre.textContent = taller.nombre;
 
-                const categoria = document.createElement("p");
-                categoria.className = "taller-category";
-                categoria.textContent = taller.nombreCategoria;
+        const categoria = document.createElement("p");
+        categoria.className = "taller-category";
+        categoria.textContent = taller.nombreCategoria;
 
-                contenido.append(nombre, categoria);
-                tarjeta.append(imagen, contenido);
-                contenedorTalleres.appendChild(tarjeta);
-            }
+        contenido.appendChild(nombre);
+        contenido.appendChild(categoria);
+        tarjeta.appendChild(imagen);
+        tarjeta.appendChild(contenido);
+        contenedorTalleres.appendChild(tarjeta);
+    }
 
-            if (!resultado.hayMas) {
-                botonVerMas.hidden = true;
-            }
-        } catch (error) {
-            mensajeError.textContent = error.message;
-        } finally {
-            botonVerMas.disabled = false;
-        }
-    });
+    if (!resultado.hayMas) {
+        boton.style.display = "none";
+    } else {
+        boton.disabled = false;
+    }
 }

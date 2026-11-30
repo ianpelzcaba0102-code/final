@@ -43,6 +43,7 @@ else
                            name="IdEncuentro"
                            value="@encuentro.Id"
                            class="encuentro-radio"
+                           onchange="cargarLugares('@Url.Action("LugaresDisponibles", "Taller")', this.value)"
                            required />
                     @(((DateTime)encuentro.FechaHora).ToString("dd/MM/yyyy"))
                     a las @(((DateTime)encuentro.FechaHora).ToString("HH:mm")) —
@@ -55,9 +56,7 @@ else
     </form>
 }
 
-<div id="lugaresDisponibles"
-     data-url="@Url.Action("LugaresDisponibles", "Taller")"
-     aria-live="polite"></div>
+<div id="lugaresDisponibles" aria-live="polite"></div>
 
 @section Scripts {
     <script src="~/js/detalle.js"></script>

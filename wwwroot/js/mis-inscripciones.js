@@ -1,38 +1,33 @@
-const datosCancelacion = document.getElementById("datosCancelacion");
-const urlCancelar = datosCancelacion.dataset.urlCancelar;
-const tokenAntiforgery = datosCancelacion.querySelector(
-    'input[name="__RequestVerificationToken"]'
-).value;
+async function cancelarInscripcion(boton, idInscripcion, urlCancelar) {
+    const fila = boton.parentNode.parentNode;
+    const mensaje = fila.getElementsByClassName("mensaje-cancelacion")[0];
+    const inputs = document.getElementsByTagName("input");
+    let tokenAntiforgery = "";
 
-document.querySelectorAll(".btn-cancelar").forEach(function (boton) {
-    boton.addEventListener("click", async function () {
-        const fila = boton.closest("tr");
-        const mensaje = fila.querySelector(".mensaje-cancelacion");
-        const parametros = new URLSearchParams();
-        parametros.set("idInscripcion", boton.dataset.idInscripcion);
-        boton.disabled = true;
-        mensaje.textContent = "";
-
-        try {
-            const respuesta = await fetch(urlCancelar, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "RequestVerificationToken": tokenAntiforgery
-                },
-                body: parametros
-            });
-            const resultado = await respuesta.json();
-
-            if (resultado.ok) {
-                fila.remove();
-            } else {
-                mensaje.textContent = resultado.mensaje;
-            }
-        } catch {
-            mensaje.textContent = "No se pudo completar la cancelación. Intentá nuevamente.";
-        } finally {
-            boton.disabled = false;
+    for (let i = 0; i < inputs.length; i++) {
+        if (inputs[i].name === "__RequestVerificationToken") {
+            tokenAntiforgery = inputs[i].value;
+            break;
         }
+    }
+
+    boton.disabled = true;
+    mensaje.textContent = "";
+
+    const respuesta = await fetch(urlCancelar, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "RequestVerificationToken": tokenAntiforgery
+        },
+        body: "idInscripcion=" + idInscripcion
     });
-});
+    const resultado = await respuesta.json();
+
+    if (resultado.ok) {
+        fila.parentNode.removeChild(fila);
+    } else {
+        mensaje.textContent = resultado.mensaje;
+        boton.disabled = false;
+    }
+}

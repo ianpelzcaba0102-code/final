@@ -1,25 +1,14 @@
-const radiosEncuentro = document.querySelectorAll(".encuentro-radio");
-const resultadoLugares = document.getElementById("lugaresDisponibles");
-const urlLugaresDisponibles = resultadoLugares.dataset.url;
+async function cargarLugares(url, idEncuentro) {
+    const resultadoLugares = document.getElementById("lugaresDisponibles");
+    resultadoLugares.innerHTML = "Consultando lugares disponibles...";
 
-for (const radio of radiosEncuentro) {
-    radio.addEventListener("change", async function () {
-        resultadoLugares.innerHTML = "Consultando lugares disponibles...";
+    const respuesta = await fetch(url + "?idEncuentro=" + idEncuentro);
+    const datos = await respuesta.json();
 
-        try {
-            const respuesta = await fetch(
-                `${urlLugaresDisponibles}?idEncuentro=${encodeURIComponent(radio.value)}`
-            );
-            const datos = await respuesta.json();
-
-            if (!respuesta.ok) {
-                throw new Error(datos.mensaje || "No se pudieron consultar los lugares disponibles.");
-            }
-
-            resultadoLugares.innerHTML =
-                `Lugares disponibles: <strong>${datos.lugaresDisponibles}</strong>`;
-        } catch (error) {
-            resultadoLugares.innerHTML = error.message;
-        }
-    });
+    if (datos.ok === false) {
+        resultadoLugares.textContent = datos.mensaje;
+    } else {
+        resultadoLugares.innerHTML =
+            "Lugares disponibles: <strong>" + datos.lugaresDisponibles + "</strong>";
+    }
 }
