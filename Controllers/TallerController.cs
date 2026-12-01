@@ -118,87 +118,60 @@ public class TallerController : Controller
             TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
             return RedirectToAction(nameof(Catalogo));
         }
-        if (!BD.TallerEstaActivo(encuentro.IdTaller))
-        {
-            TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
-            return RedirectToAction(nameof(Catalogo));
-        }
 
         DateTime fechaHoraEncuentro = encuentro.FechaHora;
-        if (fechaHoraEncuentro <= DateTime.Now)
-        {
-            TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
-            return RedirectToAction(nameof(Detalle), new { id = encuentro.IdTaller });
-        }
-
         int diasDesdeLunes = ((int)fechaHoraEncuentro.DayOfWeek + 6) % 7;
         DateTime lunes = fechaHoraEncuentro.Date.AddDays(-diasDesdeLunes);
         DateTime lunesSiguiente = lunes.AddDays(7);
 
-        if (BD.ExisteInscripcionActiva(idUsuario, idEncuentro))
+        int resultado = BD.RegistrarInscripcion(
+            idEncuentro,
+            idUsuario,
+            lunes,
+            lunesSiguiente
+        );
+
+        if (resultado == BD.InscripcionRegistrada)
+        {
+            TempData["MensajeInscripcion"] = "Te inscribiste correctamente.";
+        }
+        else if (resultado == BD.InscripcionDuplicada)
         {
             TempData["ErrorInscripcion"] = "Ya estás inscripto en este encuentro.";
         }
-        else if (BD.ContarInscripcionesActivas(idEncuentro) >= encuentro.Cupo)
+        else if (resultado == BD.InscripcionSinCupo)
         {
             TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
         }
-        else if (BD.ContarInscripcionesDeLaSemana(idUsuario, lunes, lunesSiguiente) >= 2)
+        else if (resultado == BD.LimiteSemanalAlcanzado)
         {
             TempData["ErrorInscripcion"] =
                 "Ya tenés 2 encuentros activos inscriptos durante esa semana. El máximo permitido es 2.";
         }
+        else if (resultado == BD.TallerInactivo)
+        {
+            TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
+            return RedirectToAction(nameof(Catalogo));
+        }
+        else if (resultado == BD.EncuentroPasado)
+        {
+            TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
+        }
+        else if (resultado == BD.UsuarioInexistente)
+        {
+            HttpContext.Session.Clear();
+            TempData["ErrorSesion"] = "Tu sesión expiró. Iniciá sesión nuevamente.";
+            return RedirectToAction("Login", "Cuenta");
+        }
+        else if (resultado == BD.EncuentroInexistente)
+        {
+            TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
+            return RedirectToAction(nameof(Catalogo));
+        }
         else
         {
-            int resultado = BD.RegistrarInscripcion(
-                idEncuentro,
-                idUsuario,
-                lunes,
-                lunesSiguiente
-            );
-
-            if (resultado == BD.InscripcionRegistrada)
-            {
-                TempData["MensajeInscripcion"] = "Te inscribiste correctamente.";
-            }
-            else if (resultado == BD.InscripcionDuplicada)
-            {
-                TempData["ErrorInscripcion"] = "Ya estás inscripto en este encuentro.";
-            }
-            else if (resultado == BD.InscripcionSinCupo)
-            {
-                TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
-            }
-            else if (resultado == BD.LimiteSemanalAlcanzado)
-            {
-                TempData["ErrorInscripcion"] =
-                    "Ya tenés 2 encuentros activos inscriptos durante esa semana. El máximo permitido es 2.";
-            }
-            else if (resultado == BD.TallerInactivo)
-            {
-                TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
-                return RedirectToAction(nameof(Catalogo));
-            }
-            else if (resultado == BD.EncuentroPasado)
-            {
-                TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
-            }
-            else if (resultado == BD.UsuarioInexistente)
-            {
-                HttpContext.Session.Clear();
-                TempData["ErrorSesion"] = "Tu sesión expiró. Iniciá sesión nuevamente.";
-                return RedirectToAction("Login", "Cuenta");
-            }
-            else if (resultado == BD.EncuentroInexistente)
-            {
-                TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
-                return RedirectToAction(nameof(Catalogo));
-            }
-            else
-            {
-                TempData["ErrorInscripcion"] =
-                    "No se pudo completar la inscripción. Intentá nuevamente.";
-            }
+            TempData["ErrorInscripcion"] =
+                "No se pudo completar la inscripción. Intentá nuevamente.";
         }
 
         return RedirectToAction(nameof(Detalle), new { id = encuentro.IdTaller });
@@ -227,25 +200,25 @@ public class TallerController : Controller
             return Json(new { ok = false, mensaje = "Tu sesión expiró. Iniciá sesión nuevamente." });
         }
 
-        Inscripcion? inscripcion = BD.ObtenerInscripcionParaCancelar(idInscripcion, idUsuario);
-        if (inscripcion is null)
+        int resultado = BD.CancelarInscripcion(idInscripcion, idUsuario);
+        if (resultado == BD.CancelacionRegistrada)
+        {
+            return Json(new { ok = true, mensaje = "Inscripción cancelada." });
+        }
+        if (resultado == BD.InscripcionNoPertenece)
         {
             return Json(new { ok = false, mensaje = "La inscripción no existe o no te pertenece." });
         }
-        if (inscripcion.Cancelado)
+        if (resultado == BD.InscripcionYaCancelada)
         {
             return Json(new { ok = false, mensaje = "La inscripción ya fue cancelada." });
         }
-        if (inscripcion.FechaHora <= DateTime.Now)
+        if (resultado == BD.EncuentroYaComenzo)
         {
             return Json(new { ok = false, mensaje = "No se puede cancelar: el encuentro ya comenzó o pasó." });
         }
-        if (!BD.CancelarInscripcion(idInscripcion))
-        {
-            return Json(new { ok = false, mensaje = "La inscripción ya fue cancelada." });
-        }
 
-        return Json(new { ok = true, mensaje = "Inscripción cancelada." });
+        return Json(new { ok = false, mensaje = "No se pudo cancelar la inscripción. Intentá nuevamente." });
     }
 
     public IActionResult MisInscripciones()

@@ -164,3 +164,250 @@ VALUES
     (11, 1, '2026-11-17T10:30:00', 0, NULL),
     (21, 3, '2026-11-17T10:45:00', 0, NULL);
 GO
+
+-- Para una base existente, ejecutar desde este USE y no desde el bloque que recrea TalleresDB.
+USE [TalleresDB];
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Talleres_ObtenerPaginados
+    @pOffset INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT t.Id, t.Nombre, t.Descripcion, t.Imagen, t.IdCategoria, t.Activo,
+           c.Nombre AS NombreCategoria
+    FROM dbo.Talleres AS t
+    INNER JOIN dbo.Categorias AS c ON t.IdCategoria = c.Id
+    WHERE t.Activo = 1
+    ORDER BY t.Id
+    OFFSET @pOffset ROWS FETCH NEXT 8 ROWS ONLY;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Talleres_ObtenerPorId
+    @pId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT t.Id, t.Nombre, t.Descripcion, t.Imagen, t.IdCategoria, t.Activo,
+           c.Nombre AS NombreCategoria
+    FROM dbo.Talleres AS t
+    INNER JOIN dbo.Categorias AS c ON t.IdCategoria = c.Id
+    WHERE t.Id = @pId;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Encuentros_ObtenerPorId
+    @pIdEncuentro INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo
+    FROM dbo.Encuentros
+    WHERE Id = @pIdEncuentro;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Encuentros_ObtenerFuturosPorTaller
+    @pIdTaller INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo
+    FROM dbo.Encuentros
+    WHERE IdTaller = @pIdTaller AND FechaHora > GETDATE()
+    ORDER BY FechaHora;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Inscripciones_LugaresDisponibles
+    @pIdEncuentro INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT e.Cupo - COUNT(i.Id)
+    FROM dbo.Encuentros AS e
+    LEFT JOIN dbo.Inscripciones AS i
+        ON i.IdEncuentro = e.Id AND i.Cancelado = 0
+    WHERE e.Id = @pIdEncuentro
+    GROUP BY e.Cupo;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Inscripciones_ObtenerPorUsuario
+    @pIdUsuario INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT i.Id, i.IdEncuentro, i.IdUsuario, i.FechaInscripcion,
+           i.Cancelado, i.FechaCancelacion, t.Nombre AS NombreTaller,
+           e.FechaHora, e.DuracionMinutos
+    FROM dbo.Inscripciones AS i
+    INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id
+    INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id
+    WHERE i.IdUsuario = @pIdUsuario
+    ORDER BY e.FechaHora DESC;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Inscripciones_Registrar
+    @pIdEncuentro INT,
+    @pIdUsuario INT,
+    @pLunes DATETIME,
+    @pLunesSiguiente DATETIME,
+    @pAhora DATETIME
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @IdUsuarioEncontrado INT;
+    SELECT @IdUsuarioEncontrado = Id
+    FROM dbo.Usuarios WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @pIdUsuario;
+
+    IF @IdUsuarioEncontrado IS NULL
+    BEGIN
+        SELECT 5 AS Resultado;
+        RETURN;
+    END;
+
+    DECLARE @IdTaller INT;
+    DECLARE @FechaHora DATETIME;
+    DECLARE @Cupo INT;
+
+    SELECT @IdTaller = IdTaller, @FechaHora = FechaHora, @Cupo = Cupo
+    FROM dbo.Encuentros WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @pIdEncuentro;
+
+    IF @IdTaller IS NULL
+    BEGIN
+        SELECT 6 AS Resultado;
+        RETURN;
+    END;
+
+    DECLARE @Activo BIT;
+    SELECT @Activo = Activo
+    FROM dbo.Talleres WITH (UPDLOCK, HOLDLOCK)
+    WHERE Id = @IdTaller;
+
+    IF ISNULL(@Activo, 0) = 0
+    BEGIN
+        SELECT 8 AS Resultado;
+        RETURN;
+    END;
+
+    IF @FechaHora <= @pAhora
+    BEGIN
+        SELECT 9 AS Resultado;
+        RETURN;
+    END;
+
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.Inscripciones
+        WHERE IdUsuario = @pIdUsuario
+          AND IdEncuentro = @pIdEncuentro
+          AND Cancelado = 0
+    )
+    BEGIN
+        SELECT 2 AS Resultado;
+        RETURN;
+    END;
+
+    DECLARE @InscripcionesEncuentro INT;
+    SELECT @InscripcionesEncuentro = COUNT(*)
+    FROM dbo.Inscripciones
+    WHERE IdEncuentro = @pIdEncuentro AND Cancelado = 0;
+
+    IF @InscripcionesEncuentro >= @Cupo
+    BEGIN
+        SELECT 3 AS Resultado;
+        RETURN;
+    END;
+
+    DECLARE @InscripcionesSemana INT;
+    SELECT @InscripcionesSemana = COUNT(*)
+    FROM dbo.Inscripciones AS i
+    INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id
+    WHERE i.IdUsuario = @pIdUsuario
+      AND i.Cancelado = 0
+      AND e.FechaHora >= @pLunes
+      AND e.FechaHora < @pLunesSiguiente;
+
+    IF @InscripcionesSemana >= 2
+    BEGIN
+        SELECT 4 AS Resultado;
+        RETURN;
+    END;
+
+    INSERT INTO dbo.Inscripciones
+        (IdEncuentro, IdUsuario, FechaInscripcion, Cancelado, FechaCancelacion)
+    VALUES
+        (@pIdEncuentro, @pIdUsuario, GETDATE(), 0, NULL);
+
+    IF @@ROWCOUNT <> 1
+    BEGIN
+        SELECT 7 AS Resultado;
+        RETURN;
+    END;
+
+    SELECT 1 AS Resultado;
+END;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.Inscripciones_Cancelar
+    @pIdInscripcion INT,
+    @pIdUsuario INT,
+    @pAhora DATETIME
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @FechaHora DATETIME;
+    DECLARE @Cancelado BIT;
+
+    SELECT @FechaHora = e.FechaHora, @Cancelado = i.Cancelado
+    FROM dbo.Inscripciones AS i WITH (UPDLOCK, HOLDLOCK)
+    INNER JOIN dbo.Encuentros AS e WITH (UPDLOCK, HOLDLOCK)
+        ON i.IdEncuentro = e.Id
+    WHERE i.Id = @pIdInscripcion AND i.IdUsuario = @pIdUsuario;
+
+    IF @FechaHora IS NULL
+    BEGIN
+        SELECT 2 AS Resultado;
+        RETURN;
+    END;
+
+    IF @Cancelado = 1
+    BEGIN
+        SELECT 3 AS Resultado;
+        RETURN;
+    END;
+
+    IF @FechaHora <= @pAhora
+    BEGIN
+        SELECT 4 AS Resultado;
+        RETURN;
+    END;
+
+    UPDATE dbo.Inscripciones
+    SET Cancelado = 1, FechaCancelacion = GETDATE()
+    WHERE Id = @pIdInscripcion
+      AND IdUsuario = @pIdUsuario
+      AND Cancelado = 0;
+
+    IF @@ROWCOUNT <> 1
+    BEGIN
+        SELECT 5 AS Resultado;
+        RETURN;
+    END;
+
+    SELECT 1 AS Resultado;
+END;
+GO
