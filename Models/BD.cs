@@ -23,8 +23,8 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.Query(
-                "SELECT t.Id, t.Nombre, t.Imagen, " +
+            return connection.Query<Taller>(
+                "SELECT t.Id, t.Nombre, t.Descripcion, t.Imagen, t.IdCategoria, t.Activo, " +
                 "c.Nombre AS NombreCategoria " +
                 "FROM dbo.Talleres AS t " +
                 "INNER JOIN dbo.Categorias AS c ON t.IdCategoria = c.Id " +
@@ -68,21 +68,20 @@ public static class BD
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
             return connection.QueryFirstOrDefault<Encuentro>(
-                "SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo " +
-                "FROM dbo.Encuentros " +
-                "WHERE Id = @pIdEncuentro",
+                "SELECT e.Id, e.IdTaller, e.FechaHora, e.DuracionMinutos, e.Cupo, t.Activo " +
+                "FROM dbo.Encuentros AS e " +
+                "INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id " +
+                "WHERE e.Id = @pIdEncuentro",
                 new { pIdEncuentro = idEncuentro }
             );
         }
     }
-}
-
 
     public static List<Encuentro> ObtenerEncuentrosFuturos(int idTaller)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.Query(
+            return connection.Query<Encuentro>(
                 "SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo " +
                 "FROM dbo.Encuentros " +
                 "WHERE IdTaller = @pIdTaller AND FechaHora > GETDATE() " +
@@ -103,20 +102,6 @@ public static class BD
                 "ON i.IdEncuentro = e.Id AND i.Cancelado = 0 " +
                 "WHERE e.Id = @pIdEncuentro " +
                 "GROUP BY e.Cupo",
-                new { pIdEncuentro = idEncuentro }
-            );
-        }
-    }
-
-    public static DatosEncuentro? ObtenerDatosEncuentro(int idEncuentro)
-    {
-        using (SqlConnection connection = new SqlConnection(ConnectionString))
-        {
-            return connection.QueryFirstOrDefault<DatosEncuentro>(
-                "SELECT e.Id, e.IdTaller, e.Cupo, e.FechaHora, t.Activo " +
-                "FROM dbo.Encuentros AS e " +
-                "INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id " +
-                "WHERE e.Id = @pIdEncuentro",
                 new { pIdEncuentro = idEncuentro }
             );
         }
@@ -199,7 +184,7 @@ public static class BD
             connection.Open();
             using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
             {
-                dynamic? encuentro = connection.QueryFirstOrDefault<dynamic>(
+                Encuentro? encuentro = connection.QueryFirstOrDefault<Encuentro>(
                     "SELECT Id, Cupo " +
                     "FROM dbo.Encuentros WITH (UPDLOCK, HOLDLOCK) " +
                     "WHERE Id = @pIdEncuentro",
@@ -208,7 +193,7 @@ public static class BD
                 );
 
                 if (encuentro is null ||
-                    ContarInscripcionesActivas(connection, transaction, idEncuentro) >= (int)encuentro.Cupo)
+                    ContarInscripcionesActivas(connection, transaction, idEncuentro) >= encuentro.Cupo)
                 {
                     transaction.Commit();
                     return false;
@@ -228,13 +213,14 @@ public static class BD
         }
     }
 
-    public static List<dynamic> ObtenerInscripcionesUsuario(int idUsuario)
+    public static List<Inscripcion> ObtenerInscripcionesUsuario(int idUsuario)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.Query(
-                "SELECT i.Id AS IdInscripcion, t.Nombre AS NombreTaller, " +
-                "e.FechaHora, e.DuracionMinutos, i.Cancelado " +
+            return connection.Query<Inscripcion>(
+                "SELECT i.Id, i.IdEncuentro, i.IdUsuario, i.FechaInscripcion, " +
+                "i.Cancelado, i.FechaCancelacion, t.Nombre AS NombreTaller, " +
+                "e.FechaHora, e.DuracionMinutos " +
                 "FROM dbo.Inscripciones AS i " +
                 "INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id " +
                 "INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id " +
@@ -245,12 +231,13 @@ public static class BD
         }
     }
 
-    public static dynamic? ObtenerInscripcionParaCancelar(int idInscripcion, int idUsuario)
+    public static Inscripcion? ObtenerInscripcionParaCancelar(int idInscripcion, int idUsuario)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QueryFirstOrDefault<dynamic>(
-                "SELECT i.Id, i.Cancelado, e.FechaHora " +
+            return connection.QueryFirstOrDefault<Inscripcion>(
+                "SELECT i.Id, i.IdEncuentro, i.IdUsuario, i.FechaInscripcion, " +
+                "i.Cancelado, i.FechaCancelacion, e.FechaHora " +
                 "FROM dbo.Inscripciones AS i " +
                 "INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id " +
                 "WHERE i.Id = @pIdInscripcion AND i.IdUsuario = @pIdUsuario",

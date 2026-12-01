@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Detalle del taller";
-    dynamic taller = ViewBag.Taller;
-    IEnumerable<dynamic> encuentros = ViewBag.Encuentros;
+    Taller taller = ViewBag.Taller;
+    IEnumerable<Encuentro> encuentros = ViewBag.Encuentros;
 }
 
 <h1>@taller.Nombre</h1>
@@ -35,7 +35,7 @@ else
 {
     <form asp-controller="Taller" asp-action="Inscribirse" method="post">
     <ul class="encuentros-lista">
-        @foreach (dynamic encuentro in encuentros)
+        @foreach (Encuentro encuentro in encuentros)
         {
             <li class="encuentro-card">
                 <label>
@@ -45,8 +45,8 @@ else
                            class="encuentro-radio"
                            onchange="cargarLugares('@Url.Action("LugaresDisponibles", "Taller")', this.value)"
                            required />
-                    @(((DateTime)encuentro.FechaHora).ToString("dd/MM/yyyy"))
-                    a las @(((DateTime)encuentro.FechaHora).ToString("HH:mm")) —
+                    @encuentro.FechaHora.ToString("dd/MM/yyyy")
+                    a las @encuentro.FechaHora.ToString("HH:mm") —
                     @encuentro.DuracionMinutos minutos, cupo @encuentro.Cupo
                 </label>
             </li>

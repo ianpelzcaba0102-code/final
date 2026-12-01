@@ -8,4 +8,5 @@ public class Taller
     public string Imagen { get; set; } = string.Empty;
     public int IdCategoria { get; set; }
     public bool Activo { get; set; }
+    public string NombreCategoria { get; set; } = string.Empty;
 }

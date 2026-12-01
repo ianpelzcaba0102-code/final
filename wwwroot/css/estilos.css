@@ -48,6 +48,29 @@ nav a:focus {
     text-decoration: underline;
 }
 
+.logout-form {
+    display: inline;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.logout-form button {
+    padding: 0;
+    border: 0;
+    color: #fff;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.logout-form button:hover,
+.logout-form button:focus {
+    text-decoration: underline;
+}
+
 main {
     width: calc(100% - 2rem);
     max-width: 1100px;

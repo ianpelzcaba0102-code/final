@@ -113,6 +113,8 @@ public class CuentaController : Controller
         return RedirectToAction("Catalogo", "Taller");
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult CerrarSesion()
     {
         HttpContext.Session.Clear();

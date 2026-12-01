@@ -64,10 +64,10 @@ public class TallerController : Controller
         List<Taller> talleres = BD.ObtenerTalleres(cantidadMostrada);
         var talleresJson = talleres.Select(taller => new
         {
-            id = (int)taller.Id,
-            nombre = (string)taller.Nombre,
-            imagen = (string)taller.Imagen,
-            nombreCategoria = (string)taller.NombreCategoria
+            id = taller.Id,
+            nombre = taller.Nombre,
+            imagen = taller.Imagen,
+            nombreCategoria = taller.NombreCategoria
         });
         bool hayMas = BD.HayMasTalleres(cantidadMostrada + talleres.Count);
 
@@ -89,7 +89,7 @@ public class TallerController : Controller
         }
 
         ViewBag.Taller = taller;
-        ViewBag.Encuentros = BD.ObtenerEncuentrosFuturos((int)taller.Id);
+        ViewBag.Encuentros = BD.ObtenerEncuentrosFuturos(taller.Id);
         ViewBag.ErrorInscripcion = TempData["ErrorInscripcion"];
         ViewBag.MensajeInscripcion = TempData["MensajeInscripcion"];
         return View();
@@ -106,19 +106,19 @@ public class TallerController : Controller
             return RedirectToAction("Login", "Cuenta");
         }
 
-        Encuentro? encuentro = BD.ObtenerDatosEncuentro(idEncuentro);
+        Encuentro? encuentro = BD.ObtenerEncuentro(idEncuentro);
         if (encuentro is null)
         {
             TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
             return RedirectToAction(nameof(Catalogo));
         }
-        if (!(bool)encuentro.Activo)
+        if (!encuentro.Activo)
         {
             TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
             return RedirectToAction(nameof(Catalogo));
         }
 
-        DateTime fechaHoraEncuentro = (DateTime)encuentro.FechaHora;
+        DateTime fechaHoraEncuentro = encuentro.FechaHora;
         if (fechaHoraEncuentro <= DateTime.Now)
         {
             TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
@@ -133,7 +133,7 @@ public class TallerController : Controller
         {
             TempData["ErrorInscripcion"] = "Ya estás inscripto en este encuentro.";
         }
-        else if (BD.ContarInscripcionesActivas(idEncuentro) >= (int)encuentro.Cupo)
+        else if (BD.ContarInscripcionesActivas(idEncuentro) >= encuentro.Cupo)
         {
             TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
         }
@@ -151,7 +151,7 @@ public class TallerController : Controller
             TempData["MensajeInscripcion"] = "Te inscribiste correctamente.";
         }
 
-        return RedirectToAction(nameof(Detalle), new { id = (int)encuentro.IdTaller });
+        return RedirectToAction(nameof(Detalle), new { id = encuentro.IdTaller });
     }
 
     [HttpGet]
@@ -177,16 +177,16 @@ public class TallerController : Controller
             return Json(new { ok = false, mensaje = "Tu sesión expiró. Iniciá sesión nuevamente." });
         }
 
-        Taller? inscripcion = BD.ObtenerInscripcionParaCancelar(idInscripcion, idUsuario);
+        Inscripcion? inscripcion = BD.ObtenerInscripcionParaCancelar(idInscripcion, idUsuario);
         if (inscripcion is null)
         {
             return Json(new { ok = false, mensaje = "La inscripción no existe o no te pertenece." });
         }
-        if ((bool)inscripcion.Cancelado)
+        if (inscripcion.Cancelado)
         {
             return Json(new { ok = false, mensaje = "La inscripción ya fue cancelada." });
         }
-        if ((DateTime)inscripcion.FechaHora <= DateTime.Now)
+        if (inscripcion.FechaHora <= DateTime.Now)
         {
             return Json(new { ok = false, mensaje = "No se puede cancelar: el encuentro ya comenzó o pasó." });
         }
@@ -207,18 +207,18 @@ public class TallerController : Controller
             return RedirectToAction("Login", "Cuenta");
         }
 
-        List<Taller> inscripciones = BD.ObtenerInscripcionesUsuario(idUsuario);
+        List<Inscripcion> inscripciones = BD.ObtenerInscripcionesUsuario(idUsuario);
         DateTime ahora = DateTime.Now;
 
         ViewBag.Proximas = inscripciones
             .Where(inscripcion =>
-                (DateTime)inscripcion.FechaHora > ahora &&
-                !(bool)inscripcion.Cancelado)
+                inscripcion.FechaHora > ahora &&
+                !inscripcion.Cancelado)
             .ToList();
         ViewBag.Pasadas = inscripciones
             .Where(inscripcion =>
-                (DateTime)inscripcion.FechaHora <= ahora ||
-                (bool)inscripcion.Cancelado)
+                inscripcion.FechaHora <= ahora ||
+                inscripcion.Cancelado)
             .ToList();
 
         return View();

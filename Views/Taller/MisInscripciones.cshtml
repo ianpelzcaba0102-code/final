@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Mis inscripciones";
-    IEnumerable<dynamic> proximas = ViewBag.Proximas;
-    IEnumerable<dynamic> pasadas = ViewBag.Pasadas;
+    IEnumerable<Inscripcion> proximas = ViewBag.Proximas;
+    IEnumerable<Inscripcion> pasadas = ViewBag.Pasadas;
 }
 
 <h1>Mis inscripciones</h1>
@@ -29,17 +29,17 @@
         }
         else
         {
-            @foreach (dynamic inscripcion in proximas)
+            @foreach (Inscripcion inscripcion in proximas)
             {
                 <tr>
                     <td>@inscripcion.NombreTaller</td>
-                    <td>@(((DateTime)inscripcion.FechaHora).ToString("dd/MM/yyyy"))</td>
-                    <td>@(((DateTime)inscripcion.FechaHora).ToString("HH:mm"))</td>
+                    <td>@inscripcion.FechaHora.ToString("dd/MM/yyyy")</td>
+                    <td>@inscripcion.FechaHora.ToString("HH:mm")</td>
                     <td>@inscripcion.DuracionMinutos minutos</td>
                     <td>
                         <button type="button"
                                 class="btn btn-cancelar"
-                                onclick="cancelarInscripcion(this, @inscripcion.IdInscripcion, '@Url.Action("CancelarInscripcion", "Taller")')">
+                                onclick="cancelarInscripcion(this, @inscripcion.Id, '@Url.Action("CancelarInscripcion", "Taller")')">
                             Cancelar
                         </button>
                         <span class="mensaje-cancelacion" aria-live="polite"></span>
@@ -72,14 +72,14 @@
         }
         else
         {
-            @foreach (dynamic inscripcion in pasadas)
+            @foreach (Inscripcion inscripcion in pasadas)
             {
                 <tr>
                     <td>@inscripcion.NombreTaller</td>
-                    <td>@(((DateTime)inscripcion.FechaHora).ToString("dd/MM/yyyy"))</td>
-                    <td>@(((DateTime)inscripcion.FechaHora).ToString("HH:mm"))</td>
+                    <td>@inscripcion.FechaHora.ToString("dd/MM/yyyy")</td>
+                    <td>@inscripcion.FechaHora.ToString("HH:mm")</td>
                     <td>@inscripcion.DuracionMinutos minutos</td>
-                    <td>@((bool)inscripcion.Cancelado ? "Cancelada" : "Finalizada")</td>
+                    <td>@(inscripcion.Cancelado ? "Cancelada" : "Finalizada")</td>
                 </tr>
             }
         }

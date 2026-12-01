@@ -1,4 +1,4 @@
-@model IEnumerable<dynamic>
+@model IEnumerable<Taller>
 
 @{
     ViewData["Title"] = "Catálogo";
@@ -18,7 +18,7 @@
 else
 {
     <div class="taller-grid" id="talleres">
-        @foreach (dynamic taller in Model)
+        @foreach (Taller taller in Model)
         {
             <a class="taller-card" href="@Url.Action("Detalle", "Taller", new { id = taller.Id })">
                 <img src="@Url.Content("~/imagenes/" + taller.Imagen)" alt="@taller.Nombre" />
