@@ -10,17 +10,20 @@
     <header class="site-header">
         <div class="site-header-content">
             <h1>Talleres extracurriculares</h1>
-            <nav aria-label="Navegación principal">
-                <ul>
-                    <li><a href="@Url.Action("Catalogo", "Taller")">Catálogo</a></li>
-                    <li><a href="@Url.Action("MisInscripciones", "Taller")">Mis inscripciones</a></li>
-                    <li>
-                        <form asp-controller="Cuenta" asp-action="CerrarSesion" method="post" class="logout-form">
-                            <button type="submit">Cerrar sesión</button>
-                        </form>
-                    </li>
-                </ul>
-            </nav>
+            @if (Context.Session.Get("IdUsuario") is not null)
+            {
+                <nav aria-label="Navegación principal">
+                    <ul>
+                        <li><a href="@Url.Action("Catalogo", "Taller")">Catálogo</a></li>
+                        <li><a href="@Url.Action("MisInscripciones", "Taller")">Mis inscripciones</a></li>
+                        <li>
+                            <form asp-controller="Cuenta" asp-action="CerrarSesion" method="post" class="logout-form">
+                                <button type="submit">Cerrar sesión</button>
+                            </form>
+                        </li>
+                    </ul>
+                </nav>
+            }
         </div>
     </header>
 

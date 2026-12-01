@@ -6,6 +6,16 @@ namespace TallerescExtracurriculares.Models;
 
 public static class BD
 {
+    public const int InscripcionRegistrada = 1;
+    public const int InscripcionDuplicada = 2;
+    public const int InscripcionSinCupo = 3;
+    public const int LimiteSemanalAlcanzado = 4;
+    public const int UsuarioInexistente = 5;
+    public const int EncuentroInexistente = 6;
+    public const int ErrorAlRegistrarInscripcion = 7;
+    public const int TallerInactivo = 8;
+    public const int EncuentroPasado = 9;
+
     public static string ConnectionString =
         "Server=localhost;DataBase=TalleresDB;Integrated Security=True;TrustServerCertificate=True;";
 
@@ -40,7 +50,7 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            int totalTalleresActivos = connection.QuerySingle<int>(
+            int totalTalleresActivos = connection.QueryFirstOrDefault<int>(
                 "SELECT COUNT(*) FROM dbo.Talleres WHERE Activo = 1"
             );
 
@@ -68,10 +78,9 @@ public static class BD
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
             return connection.QueryFirstOrDefault<Encuentro>(
-                "SELECT e.Id, e.IdTaller, e.FechaHora, e.DuracionMinutos, e.Cupo, t.Activo " +
-                "FROM dbo.Encuentros AS e " +
-                "INNER JOIN dbo.Talleres AS t ON e.IdTaller = t.Id " +
-                "WHERE e.Id = @pIdEncuentro",
+                "SELECT Id, IdTaller, FechaHora, DuracionMinutos, Cupo " +
+                "FROM dbo.Encuentros " +
+                "WHERE Id = @pIdEncuentro",
                 new { pIdEncuentro = idEncuentro }
             );
         }
@@ -111,13 +120,22 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QueryFirstOrDefault<bool>(
-                "SELECT Activo " +
-                "FROM dbo.Talleres " +
-                "WHERE Id = @pIdTaller",
-                new { pIdTaller = idTaller }
-            );
+            return TallerEstaActivo(connection, null, idTaller);
         }
+    }
+
+    private static bool TallerEstaActivo(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        int idTaller)
+    {
+        return connection.QueryFirstOrDefault<bool>(
+            "SELECT Activo " +
+            "FROM dbo.Talleres WITH (UPDLOCK, HOLDLOCK) " +
+            "WHERE Id = @pIdTaller",
+            new { pIdTaller = idTaller },
+            transaction
+        );
     }
 
 
@@ -125,34 +143,69 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QuerySingle<int>(
-                "SELECT COUNT(*) " +
-                "FROM dbo.Inscripciones " +
-                "WHERE IdUsuario = @pIdUsuario " +
-                "AND IdEncuentro = @pIdEncuentro " +
-                "AND Cancelado = 0",
-                new { pIdUsuario = idUsuario, pIdEncuentro = idEncuentro }
-            ) > 0;
+            return ExisteInscripcionActiva(connection, null, idUsuario, idEncuentro);
         }
     }
 
     public static int ContarInscripcionesDeLaSemana(
         int idUsuario,
         DateTime lunes,
-        DateTime domingo)
+        DateTime lunesSiguiente)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QuerySingle<int>(
-                "SELECT COUNT(*) " +
-                "FROM dbo.Inscripciones AS i " +
-                "INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id " +
-                "WHERE i.IdUsuario = @pIdUsuario " +
-                "AND i.Cancelado = 0 " +
-                "AND e.FechaHora BETWEEN @pLunes AND @pDomingo",
-                new { pIdUsuario = idUsuario, pLunes = lunes, pDomingo = domingo }
+            return ContarInscripcionesDeLaSemana(
+                connection,
+                null,
+                idUsuario,
+                lunes,
+                lunesSiguiente
             );
         }
+    }
+
+    private static bool ExisteInscripcionActiva(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        int idUsuario,
+        int idEncuentro)
+    {
+        int cantidad = connection.QueryFirstOrDefault<int>(
+            "SELECT COUNT(*) " +
+            "FROM dbo.Inscripciones " +
+            "WHERE IdUsuario = @pIdUsuario " +
+            "AND IdEncuentro = @pIdEncuentro " +
+            "AND Cancelado = 0",
+            new { pIdUsuario = idUsuario, pIdEncuentro = idEncuentro },
+            transaction
+        );
+
+        return cantidad > 0;
+    }
+
+    private static int ContarInscripcionesDeLaSemana(
+        SqlConnection connection,
+        SqlTransaction? transaction,
+        int idUsuario,
+        DateTime lunes,
+        DateTime lunesSiguiente)
+    {
+        return connection.QueryFirstOrDefault<int>(
+            "SELECT COUNT(*) " +
+            "FROM dbo.Inscripciones AS i " +
+            "INNER JOIN dbo.Encuentros AS e ON i.IdEncuentro = e.Id " +
+            "WHERE i.IdUsuario = @pIdUsuario " +
+            "AND i.Cancelado = 0 " +
+            "AND e.FechaHora >= @pLunes " +
+            "AND e.FechaHora < @pLunesSiguiente",
+            new
+            {
+                pIdUsuario = idUsuario,
+                pLunes = lunes,
+                pLunesSiguiente = lunesSiguiente
+            },
+            transaction
+        );
     }
 
     public static int ContarInscripcionesActivas(int idEncuentro)
@@ -168,7 +221,7 @@ public static class BD
         SqlTransaction? transaction,
         int idEncuentro)
     {
-        return connection.QuerySingle<int>(
+        return connection.QueryFirstOrDefault<int>(
             "SELECT COUNT(*) " +
             "FROM dbo.Inscripciones " +
             "WHERE IdEncuentro = @pIdEncuentro AND Cancelado = 0",
@@ -177,29 +230,81 @@ public static class BD
         );
     }
 
-    public static bool RegistrarInscripcion(int idEncuentro, int idUsuario)
+    public static int RegistrarInscripcion(
+        int idEncuentro,
+        int idUsuario,
+        DateTime lunes,
+        DateTime lunesSiguiente)
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
             connection.Open();
             using (SqlTransaction transaction = connection.BeginTransaction(IsolationLevel.Serializable))
             {
+                int? usuarioBloqueado = connection.QueryFirstOrDefault<int?>(
+                    "SELECT Id " +
+                    "FROM dbo.Usuarios WITH (UPDLOCK, HOLDLOCK) " +
+                    "WHERE Id = @pIdUsuario",
+                    new { pIdUsuario = idUsuario },
+                    transaction
+                );
+
+                if (usuarioBloqueado is null)
+                {
+                    transaction.Commit();
+                    return UsuarioInexistente;
+                }
+
                 Encuentro? encuentro = connection.QueryFirstOrDefault<Encuentro>(
-                    "SELECT Id, Cupo " +
+                    "SELECT Id, IdTaller, FechaHora, Cupo " +
                     "FROM dbo.Encuentros WITH (UPDLOCK, HOLDLOCK) " +
                     "WHERE Id = @pIdEncuentro",
                     new { pIdEncuentro = idEncuentro },
                     transaction
                 );
 
-                if (encuentro is null ||
-                    ContarInscripcionesActivas(connection, transaction, idEncuentro) >= encuentro.Cupo)
+                if (encuentro is null)
                 {
                     transaction.Commit();
-                    return false;
+                    return EncuentroInexistente;
                 }
 
-                connection.Execute(
+                if (!TallerEstaActivo(connection, transaction, encuentro.IdTaller))
+                {
+                    transaction.Commit();
+                    return TallerInactivo;
+                }
+
+                if (encuentro.FechaHora <= DateTime.Now)
+                {
+                    transaction.Commit();
+                    return EncuentroPasado;
+                }
+
+                if (ExisteInscripcionActiva(connection, transaction, idUsuario, idEncuentro))
+                {
+                    transaction.Commit();
+                    return InscripcionDuplicada;
+                }
+
+                if (ContarInscripcionesActivas(connection, transaction, idEncuentro) >= encuentro.Cupo)
+                {
+                    transaction.Commit();
+                    return InscripcionSinCupo;
+                }
+
+                if (ContarInscripcionesDeLaSemana(
+                    connection,
+                    transaction,
+                    idUsuario,
+                    lunes,
+                    lunesSiguiente) >= 2)
+                {
+                    transaction.Commit();
+                    return LimiteSemanalAlcanzado;
+                }
+
+                int registrosAfectados = connection.Execute(
                     "INSERT INTO dbo.Inscripciones " +
                     "(IdEncuentro, IdUsuario, FechaInscripcion, Cancelado, FechaCancelacion) " +
                     "VALUES (@pIdEncuentro, @pIdUsuario, GETDATE(), 0, NULL)",
@@ -207,8 +312,14 @@ public static class BD
                     transaction
                 );
 
+                if (registrosAfectados != 1)
+                {
+                    transaction.Rollback();
+                    return ErrorAlRegistrarInscripcion;
+                }
+
                 transaction.Commit();
-                return true;
+                return InscripcionRegistrada;
             }
         }
     }
@@ -263,7 +374,7 @@ public static class BD
     {
         using (SqlConnection connection = new SqlConnection(ConnectionString))
         {
-            return connection.QuerySingle<int>(
+            return connection.QueryFirstOrDefault<int>(
                 "SELECT COUNT(*) FROM dbo.Usuarios " +
                 "WHERE NombreUsuario = @pNombreUsuario OR Email = @pEmail",
                 new { pNombreUsuario, pEmail }

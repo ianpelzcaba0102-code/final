@@ -6,11 +6,20 @@ async function verMas(boton, urlVerMas, urlDetalle, rutaImagenes) {
     boton.disabled = true;
     mensajeError.textContent = "";
 
-    const respuesta = await fetch(urlVerMas + "?cantidadMostrada=" + cantidadMostrada);
-    const resultado = await respuesta.json();
+    let resultado;
+    try {
+        const respuesta = await fetch(urlVerMas + "?cantidadMostrada=" + cantidadMostrada);
+        resultado = await respuesta.json();
+    } catch (error) {
+        mensajeError.textContent = "No se pudieron cargar más talleres. Intentá nuevamente.";
+        boton.disabled = false;
+        return;
+    }
 
-    if (resultado.ok === false) {
-        mensajeError.textContent = resultado.mensaje;
+    if (resultado === null || resultado.ok === false || !resultado.talleres) {
+        mensajeError.textContent = resultado && resultado.mensaje
+            ? resultado.mensaje
+            : "No se pudieron cargar más talleres. Intentá nuevamente.";
         boton.disabled = false;
         return;
     }

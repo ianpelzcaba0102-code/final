@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Detalle del taller";
     Taller taller = ViewBag.Taller;
-    IEnumerable<Encuentro> encuentros = ViewBag.Encuentros;
+    List<Encuentro> encuentros = ViewBag.Encuentros;
 }
 
 <h1>@taller.Nombre</h1>
@@ -27,7 +27,7 @@
     <p role="status">@ViewBag.MensajeInscripcion</p>
 }
 
-@if (!encuentros.Any())
+@if (encuentros.Count == 0)
 {
     <p>No hay encuentros futuros para este taller.</p>
 }

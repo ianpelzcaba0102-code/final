@@ -95,6 +95,8 @@ public class CuentaController : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Login(string NombreUsuario, string Contrasena)
     {
+        ViewBag.NombreUsuario = NombreUsuario;
+
         if (string.IsNullOrWhiteSpace(NombreUsuario) ||
             string.IsNullOrWhiteSpace(Contrasena))
         {

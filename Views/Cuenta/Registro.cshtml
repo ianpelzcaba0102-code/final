@@ -1,3 +1,5 @@
+@model Usuario?
+
 @{
     ViewData["Title"] = "Registro";
 }
@@ -7,11 +9,11 @@
 <form asp-controller="Cuenta" asp-action="Registro" method="post" id="registroForm" onsubmit="return validarRegistro()">
     <div class="mb-3">
         <label for="Email" class="form-label">Correo electrónico</label>
-        <input type="email" id="Email" name="Email" maxlength="254" class="form-control" />
+        <input type="email" id="Email" name="Email" maxlength="254" class="form-control" value="@(Model?.Email ?? string.Empty)" />
     </div>
     <div class="mb-3">
         <label for="NombreUsuario" class="form-label">Nombre de usuario</label>
-        <input type="text" id="NombreUsuario" name="NombreUsuario" maxlength="50" class="form-control" />
+        <input type="text" id="NombreUsuario" name="NombreUsuario" maxlength="50" class="form-control" value="@(Model?.NombreUsuario ?? string.Empty)" />
     </div>
     <div class="mb-3">
         <label for="Contrasena" class="form-label">Contraseña</label>
@@ -23,11 +25,11 @@
     </div>
     <div class="mb-3">
         <label for="Nombre" class="form-label">Nombre</label>
-        <input type="text" id="Nombre" name="Nombre" maxlength="50" class="form-control" />
+        <input type="text" id="Nombre" name="Nombre" maxlength="50" class="form-control" value="@(Model?.Nombre ?? string.Empty)" />
     </div>
     <div class="mb-3">
         <label for="Apellido" class="form-label">Apellido</label>
-        <input type="text" id="Apellido" name="Apellido" maxlength="50" class="form-control" />
+        <input type="text" id="Apellido" name="Apellido" maxlength="50" class="form-control" value="@(Model?.Apellido ?? string.Empty)" />
     </div>
 
     <div id="erroresValidacion" class="text-danger" role="alert"></div>

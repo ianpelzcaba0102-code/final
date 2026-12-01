@@ -2957,11 +2957,7 @@ p {
 * No crear atributos dentro de un modelo los cuales ya son existentes en otro modelo. Ejemplo si es necesario el nombre de las categorias (atribur¿to ya creado en la tabla Categorias), hacer una conexion entre esa tabla y su id con la tabla que requiere ese atributo.
 * Toda funcion llamada de SQL no debe estar en ningun otro lado que no sea BD.cs
 * Prioriza la utilizacion de STORED PROCEDURES en el codigo
-<<<<<<< HEAD
 * Todo contenido de JavaScript debe estar dentro de wwwroot/js
-=======
-* Todo contenido de JavaScript debe estardentro de wwwroot/js
->>>>>>> 6caba160212aa811fc4fb963057e9bf07d4a7fa0
 
 
 [https\://drive.google.com/file/d/1FpeVxKASb0-sCEMYmvkP9qspF4ra3HSQ/view?usp=sharing](https://drive.google.com/file/d/1FpeVxKASb0-sCEMYmvkP9qspF4ra3HSQ/view?usp=sharing) 

@@ -1,7 +1,7 @@
 @{
     ViewData["Title"] = "Mis inscripciones";
-    IEnumerable<Inscripcion> proximas = ViewBag.Proximas;
-    IEnumerable<Inscripcion> pasadas = ViewBag.Pasadas;
+    List<Inscripcion> proximas = ViewBag.Proximas;
+    List<Inscripcion> pasadas = ViewBag.Pasadas;
 }
 
 <h1>Mis inscripciones</h1>
@@ -23,7 +23,7 @@
         </tr>
     </thead>
     <tbody>
-        @if (!proximas.Any())
+        @if (proximas.Count == 0)
         {
             <tr><td colspan="5">No tenés inscripciones próximas.</td></tr>
         }
@@ -66,7 +66,7 @@
         </tr>
     </thead>
     <tbody>
-        @if (!pasadas.Any())
+        @if (pasadas.Count == 0)
         {
             <tr><td colspan="5">No tenés inscripciones pasadas.</td></tr>
         }

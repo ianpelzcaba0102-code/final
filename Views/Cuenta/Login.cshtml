@@ -7,7 +7,7 @@
 <form asp-controller="Cuenta" asp-action="Login" method="post">
     <div class="mb-3">
         <label for="NombreUsuario" class="form-label">Nombre de usuario</label>
-        <input type="text" id="NombreUsuario" name="NombreUsuario" class="form-control" />
+        <input type="text" id="NombreUsuario" name="NombreUsuario" class="form-control" value="@ViewBag.NombreUsuario" />
     </div>
     <div class="mb-3">
         <label for="Contrasena" class="form-label">Contraseña</label>

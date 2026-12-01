@@ -62,13 +62,19 @@ public class TallerController : Controller
         }
 
         List<Taller> talleres = BD.ObtenerTalleres(cantidadMostrada);
-        var talleresJson = talleres.Select(taller => new
+        List<object> talleresJson = new List<object>();
+
+        foreach (Taller taller in talleres)
         {
-            id = taller.Id,
-            nombre = taller.Nombre,
-            imagen = taller.Imagen,
-            nombreCategoria = taller.NombreCategoria
-        });
+            talleresJson.Add(new
+            {
+                id = taller.Id,
+                nombre = taller.Nombre,
+                imagen = taller.Imagen,
+                nombreCategoria = taller.NombreCategoria
+            });
+        }
+
         bool hayMas = BD.HayMasTalleres(cantidadMostrada + talleres.Count);
 
         return Json(new { talleres = talleresJson, hayMas });
@@ -82,7 +88,7 @@ public class TallerController : Controller
             TempData["ErrorCatalogo"] = "El taller solicitado no existe.";
             return RedirectToAction(nameof(Catalogo));
         }
-        if (!(bool)taller.Activo)
+        if (!taller.Activo)
         {
             TempData["ErrorCatalogo"] = "Este taller está inactivo y no se puede ver ni reservar.";
             return RedirectToAction(nameof(Catalogo));
@@ -112,7 +118,7 @@ public class TallerController : Controller
             TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
             return RedirectToAction(nameof(Catalogo));
         }
-        if (!encuentro.Activo)
+        if (!BD.TallerEstaActivo(encuentro.IdTaller))
         {
             TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
             return RedirectToAction(nameof(Catalogo));
@@ -122,12 +128,12 @@ public class TallerController : Controller
         if (fechaHoraEncuentro <= DateTime.Now)
         {
             TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
-            return RedirectToAction(nameof(Detalle), new { id = (int)encuentro.IdTaller });
+            return RedirectToAction(nameof(Detalle), new { id = encuentro.IdTaller });
         }
 
         int diasDesdeLunes = ((int)fechaHoraEncuentro.DayOfWeek + 6) % 7;
         DateTime lunes = fechaHoraEncuentro.Date.AddDays(-diasDesdeLunes);
-        DateTime domingo = lunes.AddDays(6).AddHours(23).AddMinutes(59).AddSeconds(59);
+        DateTime lunesSiguiente = lunes.AddDays(7);
 
         if (BD.ExisteInscripcionActiva(idUsuario, idEncuentro))
         {
@@ -137,18 +143,62 @@ public class TallerController : Controller
         {
             TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
         }
-        else if (BD.ContarInscripcionesDeLaSemana(idUsuario, lunes, domingo) >= 2)
+        else if (BD.ContarInscripcionesDeLaSemana(idUsuario, lunes, lunesSiguiente) >= 2)
         {
             TempData["ErrorInscripcion"] =
                 "Ya tenés 2 encuentros activos inscriptos durante esa semana. El máximo permitido es 2.";
         }
-        else if (!BD.RegistrarInscripcion(idEncuentro, idUsuario))
-        {
-            TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
-        }
         else
         {
-            TempData["MensajeInscripcion"] = "Te inscribiste correctamente.";
+            int resultado = BD.RegistrarInscripcion(
+                idEncuentro,
+                idUsuario,
+                lunes,
+                lunesSiguiente
+            );
+
+            if (resultado == BD.InscripcionRegistrada)
+            {
+                TempData["MensajeInscripcion"] = "Te inscribiste correctamente.";
+            }
+            else if (resultado == BD.InscripcionDuplicada)
+            {
+                TempData["ErrorInscripcion"] = "Ya estás inscripto en este encuentro.";
+            }
+            else if (resultado == BD.InscripcionSinCupo)
+            {
+                TempData["ErrorInscripcion"] = "El encuentro ya no tiene lugares disponibles.";
+            }
+            else if (resultado == BD.LimiteSemanalAlcanzado)
+            {
+                TempData["ErrorInscripcion"] =
+                    "Ya tenés 2 encuentros activos inscriptos durante esa semana. El máximo permitido es 2.";
+            }
+            else if (resultado == BD.TallerInactivo)
+            {
+                TempData["ErrorCatalogo"] = "El taller está inactivo y no se puede reservar.";
+                return RedirectToAction(nameof(Catalogo));
+            }
+            else if (resultado == BD.EncuentroPasado)
+            {
+                TempData["ErrorInscripcion"] = "No podés inscribirte: el encuentro ya pasó.";
+            }
+            else if (resultado == BD.UsuarioInexistente)
+            {
+                HttpContext.Session.Clear();
+                TempData["ErrorSesion"] = "Tu sesión expiró. Iniciá sesión nuevamente.";
+                return RedirectToAction("Login", "Cuenta");
+            }
+            else if (resultado == BD.EncuentroInexistente)
+            {
+                TempData["ErrorCatalogo"] = "El encuentro seleccionado no existe.";
+                return RedirectToAction(nameof(Catalogo));
+            }
+            else
+            {
+                TempData["ErrorInscripcion"] =
+                    "No se pudo completar la inscripción. Intentá nuevamente.";
+            }
         }
 
         return RedirectToAction(nameof(Detalle), new { id = encuentro.IdTaller });
@@ -208,18 +258,24 @@ public class TallerController : Controller
         }
 
         List<Inscripcion> inscripciones = BD.ObtenerInscripcionesUsuario(idUsuario);
+        List<Inscripcion> proximas = new List<Inscripcion>();
+        List<Inscripcion> pasadas = new List<Inscripcion>();
         DateTime ahora = DateTime.Now;
 
-        ViewBag.Proximas = inscripciones
-            .Where(inscripcion =>
-                inscripcion.FechaHora > ahora &&
-                !inscripcion.Cancelado)
-            .ToList();
-        ViewBag.Pasadas = inscripciones
-            .Where(inscripcion =>
-                inscripcion.FechaHora <= ahora ||
-                inscripcion.Cancelado)
-            .ToList();
+        foreach (Inscripcion inscripcion in inscripciones)
+        {
+            if (inscripcion.FechaHora > ahora && !inscripcion.Cancelado)
+            {
+                proximas.Add(inscripcion);
+            }
+            else
+            {
+                pasadas.Add(inscripcion);
+            }
+        }
+
+        ViewBag.Proximas = proximas;
+        ViewBag.Pasadas = pasadas;
 
         return View();
     }

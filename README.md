@@ -15,3 +15,6 @@ Luego, desde la carpeta del proyecto:
 ```powershell
 dotnet run
 ```
+
+El formulario de registro consulta `Usuarios.Email` para evitar correos ya registrados.
+Por eso, el DER debe incluir ese campo además de `NombreUsuario`.

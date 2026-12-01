@@ -14,20 +14,29 @@ async function cancelarInscripcion(boton, idInscripcion, urlCancelar) {
     boton.disabled = true;
     mensaje.textContent = "";
 
-    const respuesta = await fetch(urlCancelar, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            "RequestVerificationToken": tokenAntiforgery
-        },
-        body: "idInscripcion=" + idInscripcion
-    });
-    const resultado = await respuesta.json();
+    let resultado;
+    try {
+        const respuesta = await fetch(urlCancelar, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "RequestVerificationToken": tokenAntiforgery
+            },
+            body: "idInscripcion=" + idInscripcion
+        });
+        resultado = await respuesta.json();
+    } catch (error) {
+        mensaje.textContent = "No se pudo cancelar la inscripción. Intentá nuevamente.";
+        boton.disabled = false;
+        return;
+    }
 
-    if (resultado.ok) {
+    if (resultado && resultado.ok) {
         fila.parentNode.removeChild(fila);
     } else {
-        mensaje.textContent = resultado.mensaje;
+        mensaje.textContent = resultado && resultado.mensaje
+            ? resultado.mensaje
+            : "No se pudo cancelar la inscripción. Intentá nuevamente.";
         boton.disabled = false;
     }
 }
